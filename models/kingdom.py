@@ -45,30 +45,6 @@ class Kingdom:
                         if not self.purchase_delay[countdown - 1]:
                             del self.purchase_delay[countdown - 1]
 
-    # def updateExcel(self):
-
-        # this is for when we used an excel spreadsheet instead of the html file for the map. 
-
-        # wb = xw.Book('World Map.xlsx')
-        # sht1 = wb.sheets['Sheet1']
-
-        # for land in self.lands:
-        #     row = land.row + 8
-        #     column = land.column + 8
-
-        #     character_info = []
-        #     for char in land.charactersPresent:
-        #         if char.name == "Battalion":
-        #             character_info.append(str(char.level))
-        #         else:
-        #             character_info.append(char.name)
-
-        #     land_info = land.name + '\n' + ', '.join(character_info)
-        #     cell = sht1.range((row, column))
-        #     cell.value = land_info
-
-        # wb.save()
-
     def canMoveStatus(self, character, turn):
         if(character.lastTurnTheyMoved < turn):
             return colored(str(character.level), 'green')
@@ -258,11 +234,18 @@ class Kingdom:
 
         print("    1: Attacker Retreat    3: Input Casualties    5: Something Else")
         print("    2: Defender Retreat    4: Use Artifacts       6: And Something Else")
-        return
 
     def battle(self, character_land, characterObjectArray, target_land, world_map, kingdoms):
         hasAttackerMoved = False
         while True:
+            if len(target_land.charactersPresent) <= 0:
+                input(f'battle was won!')
+                # you need to move all the characters present into the new land, 
+                # claim the land as your own. 
+                # if there are no more of the original kingdom, you have to remove them from the kingdoms list
+
+                break
+
             self.battleScreen(character_land, characterObjectArray, target_land)
             option = input("Select an Option: ")
             
@@ -278,17 +261,17 @@ class Kingdom:
                         retreatDirection = input("invalid direction. Please type direction or u, d, l, r as an abbreviation ")
                 
                     move_row, move_col = MOVEMENT_DIRECTIONS[retreatDirection]
-                    target_row = target_land.row + move_row + 8
-                    target_col = target_land.column + move_col + 8
+                    target_row = target_land.row + move_row 
+                    target_col = target_land.column + move_col 
 
-                    if not (8 <= target_row < (len(world_map)+8) and 8 <= target_col < (len(world_map[0])+8)):
+                    if not (0 <= target_row < (len(world_map)) and 0 <= target_col < (len(world_map[0]))):
                         self.battleScreen(character_land, characterObjectArray, target_land)
                         retreatDirection = input("Cannot move in the specified direction because the target location is outside the map boundaries. \nPlease retype direction:\n")
                         continue
 
-                    new_target_land = world_map[target_row-8][target_col-8]
-                    new_target_land.row = target_row-8
-                    new_target_land.column = target_col-8
+                    new_target_land = world_map[target_row][target_col]
+                    new_target_land.row = target_row
+                    new_target_land.column = target_col
 
                     if new_target_land.owner != target_land.owner:
                         self.battleScreen(character_land, characterObjectArray, target_land)
@@ -357,8 +340,10 @@ class Kingdom:
                         for i in range(len(character_land.charactersPresent)):
                             char = character_land.charactersPresent[i]
                             if char.name == characterName or (char.name == "Battalion" and str(char.level) == characterName):
+
                                 if (char.decrease_health()):
                                     character_land.charactersPresent.pop(i)
+                                    characterObjectArray.remove(char) # we shoudl remove it from the character object array so it shows that the person was removed in the battle screen
                                 break
 
                 allCharactersString = input(f"please select all of {target_land.owner}'s casualties:\n")
@@ -399,19 +384,13 @@ class Kingdom:
         return hasAttackerMoved
 
     def move(self, starting_land, characters_to_move, target_land, colonize=False):
-        # wb = xw.Book('World Map.xlsx')
-        # sht1 = wb.sheets['Sheet1']
 
-        # for character in characters_to_move.copy():
-        #     starting_land.charactersPresent.remove(character)
-        #     target_land.charactersPresent.append(character)
-
-        # target_column_letter = get_column_letter(target_land.column + 8)
-        # target_cell = sht1.range(target_column_letter + str(target_land.row + 8))
+        for character in characters_to_move.copy():
+            starting_land.charactersPresent.remove(character)
+            target_land.charactersPresent.append(character)
 
         if colonize:
             target_land.owner = self.name
-            # target_cell.color = self.color
             self.add_land(target_land)
 
         mapView.refresh()
@@ -499,18 +478,18 @@ class Kingdom:
                 continue
 
             move_row, move_col = MOVEMENT_DIRECTIONS[direction]
-            target_row = character_land.row + move_row + 8
-            target_col = character_land.column + move_col + 8
+            target_row = character_land.row + move_row 
+            target_col = character_land.column + move_col 
 
-            if not (8 <= target_row < (len(world_map)+8) and 8 <= target_col < (len(world_map[0])+8)):
+            if not (0 <= target_row < (len(world_map)) and 0 <= target_col < (len(world_map[0]))):
                 move_input = input("Cannot move in the specified direction because the target location is outside the map boundaries. \nStart from the beginning with the format [location] [character] [direction] or press x to exit:\n")
                 continue
 
             break
 
-        target_land = world_map[target_row-8][target_col-8]
-        target_land.row = target_row-8
-        target_land.column = target_col-8
+        target_land = world_map[target_row][target_col]
+        target_land.row = target_row
+        target_land.column = target_col
 
         if target_land.owner == self.name:
             self.move(character_land, characterObjectArray, target_land)
@@ -534,8 +513,6 @@ class Kingdom:
         land.owner = self.name
 
     def remove_land(self, land):
-        try:
+        if land in self.lands:
             self.lands.remove(land)
-        except:
-            print(f"player" + str(self.playerNumber) + " does not own this land!!")
-            self.remove_land(input("Please type in anoter land:\n")) 
+            land.owner = None
