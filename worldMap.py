@@ -3,6 +3,7 @@ import subprocess
 import openpyxl
 from openpyxl.styles import PatternFill, Border, Side, Alignment
 from models.land import Land
+from utils import mapView
 
 def displayMap(selected_options):
     # Create a new workbook
@@ -31,6 +32,9 @@ def displayMap(selected_options):
         [Land("Land 51"), Land("Land 52"), Land("Land 53"), Land("Land 54"), Land("Land 55"), Land("Land 56"), Land("Land 57"), Land("Land 58"), Land("Land 59"), Land("Land 60")],
         [Land("Land 61"), Land("Land 62"), Land("Land 63"), Land("Land 64"), Land("Land 65"), Land("Land 66"), Land("Land 67"), Land("Land 68"), Land("Land 69"), Land("Land 70")]
     ]
+
+    mapView.init(world_map, selected_options)
+    mapView.openMap()
 
     # Loop through the list of kingdoms and set the background color and value of each cell
     previous_choices = []
@@ -71,6 +75,7 @@ def displayMap(selected_options):
                 # Update the Land object's position in the world_map array
                 capital.row, capital.column = capital_row - 8, capital_column - 8
                 world_map[capital.row][capital.column] = capital
+                mapView.refresh()
             except ValueError as e:
                 print(e)
                 capital_location = input("Please try again: ")
@@ -93,14 +98,17 @@ def displayMap(selected_options):
                 cell.fill = PatternFill(start_color='D3D3D3', end_color='D3D3D3', fill_type='solid')
                 cell.border = thin_border
 
+    ##########################################
+    ### this is all for formatting and updating the Excel representation of the world map ###
     # Save the workbook
-    workbook.save('World Map.xlsx')
+    # workbook.save('World Map.xlsx')
 
-    # Open the saved file using Excel
-    if os.name == 'nt':  # Windows
-        os.startfile('World Map.xlsx')
-    elif os.name == 'posix':  # macOS or Linux
-        subprocess.call(('open', 'World Map.xlsx'))
+    # # Open the saved file using Excel
+    # if os.name == 'nt':  # Windows
+    #     os.startfile('World Map.xlsx')
+    # elif os.name == 'posix':  # macOS or Linux
+    #     subprocess.call(('open', 'World Map.xlsx'))
 
-    # input(world_map)
+    # # input(world_map)
+    #########################################
     return world_map

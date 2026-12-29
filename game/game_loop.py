@@ -1,4 +1,5 @@
 from utils.display_utils import display_transition_page, display_game_header
+from utils import mapView
 
 def run_game_loop(kingdoms, world_map):
     """Run the main game loop."""
@@ -24,8 +25,6 @@ def handle_kingdom_turn(turn, kingdoms, kingdom, world_map):
     display_game_header(kingdom.name, turn, kingdom)
     kingdom.printCities(turn)
 
-    if turn != 1:
-        kingdom.updateExcel()
 
     while True:
         option = input("Choose an option: ").strip()
@@ -43,7 +42,6 @@ def handle_kingdom_turn(turn, kingdoms, kingdom, world_map):
 
         display_game_header(kingdom.name, turn, kingdom)
         kingdom.printCities(turn)
-        kingdom.updateExcel()
     
     return False
 

@@ -1,7 +1,9 @@
-import xlwings as xw
-from openpyxl.utils import get_column_letter
+# import xlwings as xw
+from utils import mapView
+# from openpyxl.utils import get_column_letter
 from termcolor import colored
 from config.game_constants import MARKET_PRICES, PURCHASE_WAIT_TIMES
+from config.game_constants import CHARACTER_ABBREVIATIONS 
 from models.battalion import Battalion
 from models.land import Land
 from utils.display_utils import clear_screen, center
@@ -43,26 +45,29 @@ class Kingdom:
                         if not self.purchase_delay[countdown - 1]:
                             del self.purchase_delay[countdown - 1]
 
-    def updateExcel(self):
-        wb = xw.Book('World Map.xlsx')
-        sht1 = wb.sheets['Sheet1']
+    # def updateExcel(self):
 
-        for land in self.lands:
-            row = land.row + 8
-            column = land.column + 8
+        # this is for when we used an excel spreadsheet instead of the html file for the map. 
 
-            character_info = []
-            for char in land.charactersPresent:
-                if char.name == "Battalion":
-                    character_info.append(str(char.level))
-                else:
-                    character_info.append(char.name)
+        # wb = xw.Book('World Map.xlsx')
+        # sht1 = wb.sheets['Sheet1']
 
-            land_info = land.name + '\n' + ', '.join(character_info)
-            cell = sht1.range((row, column))
-            cell.value = land_info
+        # for land in self.lands:
+        #     row = land.row + 8
+        #     column = land.column + 8
 
-        wb.save()
+        #     character_info = []
+        #     for char in land.charactersPresent:
+        #         if char.name == "Battalion":
+        #             character_info.append(str(char.level))
+        #         else:
+        #             character_info.append(char.name)
+
+        #     land_info = land.name + '\n' + ', '.join(character_info)
+        #     cell = sht1.range((row, column))
+        #     cell.value = land_info
+
+        # wb.save()
 
     def canMoveStatus(self, character, turn):
         if(character.lastTurnTheyMoved < turn):
@@ -193,6 +198,7 @@ class Kingdom:
                     print(f"There is an error in the request to add an item. {request} is not formatted correctly! Sucks to suck!")
 
                 self.lands[city_index].numAvailablePeasants += quantity
+        mapView.refresh()
 
     def battleScreen(self, character_land, characterObjectArray, target_land):
         clear_screen()
@@ -320,15 +326,13 @@ class Kingdom:
                         for index in indexesToDeleteFromNewTargetLandsPurchaseDelay:
                             value.pop(index)
 
-                        kingdoms[character_land.owner].updateExcel()
-                        kingdoms[new_target_land.owner].updateExcel()
+                        mapView.refresh()
 
                         hasAttackerMoved = True
                         return hasAttackerMoved
 
             elif option == "3":
-                abbreviations = {'g': "Ganondorf", 'z': "Zelda", 'pt': "Palutena", 'n': "Ness", 'b': "Bowser", 'bj': "Bowser Jr.", 'l': "Lucina", 'i': "Ike", 'p': "Peach", 'r': "Rosalina", 'zs': "Zero Suit Samus", 's': "Samus", 'lc': "Lucario", 'gr': "Greninja", 'kd': "King Dedede", 'k': "Kirby"}
-
+                
                 allCharactersString = input(f"please select all of {character_land.owner}'s casualties:\n")
                 charactersStringArray = allCharactersString.split(" ")
 
@@ -337,8 +341,8 @@ class Kingdom:
                     charactersStringArray[i] = charactersStringArray[i].rstrip(" ,\n")
 
                 for i in range(len(charactersStringArray)):
-                    if charactersStringArray[i] in abbreviations:
-                        charactersStringArray[i] = abbreviations[charactersStringArray[i]]
+                    if charactersStringArray[i] in CHARACTER_ABBREVIATIONS:
+                        charactersStringArray[i] = CHARACTER_ABBREVIATIONS[charactersStringArray[i]]
 
                 for characterName in charactersStringArray:
                     if allCharactersString == "x" or allCharactersString == "":
@@ -365,8 +369,8 @@ class Kingdom:
                     charactersStringArray[i] = charactersStringArray[i].rstrip(" ,\n")
 
                 for i in range(len(charactersStringArray)):
-                    if charactersStringArray[i] in abbreviations:
-                        charactersStringArray[i] = abbreviations[charactersStringArray[i]]
+                    if charactersStringArray[i] in CHARACTER_ABBREVIATIONS:
+                        charactersStringArray[i] = CHARACTER_ABBREVIATIONS[charactersStringArray[i]]
 
                 for characterName in charactersStringArray:
                     if allCharactersString == "x" or allCharactersString == "":
@@ -374,8 +378,8 @@ class Kingdom:
                     
                     hasAttackerMoved = True
     
-                    if not any(char.name == characterName or (char.name == "Battalion" and str(char.level) == characterName) for char in character_land.charactersPresent):
-                        move_input = input(f'Invalid character. "{characterName}" is not present in the attacking city. \nPlease enter request separated by a comma and space:\n')
+                    if not any(char.name == characterName or (char.name == "Battalion" and str(char.level) == characterName) for char in target_land.charactersPresent):
+                        print(f'Invalid character. "{characterName}" is not present in the defending city. \nPlease enter request separated by a comma and space:\n')
                         continue
                     else:
                         for i in range(len(target_land.charactersPresent)):
@@ -385,8 +389,7 @@ class Kingdom:
                                     target_land.charactersPresent.pop(i)
                                 break
 
-                kingdoms[character_land.owner].updateExcel()
-                kingdoms[target_land.owner].updateExcel()
+                mapView.refresh()
                 continue
 
             elif option == "4":
@@ -396,22 +399,22 @@ class Kingdom:
         return hasAttackerMoved
 
     def move(self, starting_land, characters_to_move, target_land, colonize=False):
-        wb = xw.Book('World Map.xlsx')
-        sht1 = wb.sheets['Sheet1']
+        # wb = xw.Book('World Map.xlsx')
+        # sht1 = wb.sheets['Sheet1']
 
-        for character in characters_to_move.copy():
-            starting_land.charactersPresent.remove(character)
-            target_land.charactersPresent.append(character)
+        # for character in characters_to_move.copy():
+        #     starting_land.charactersPresent.remove(character)
+        #     target_land.charactersPresent.append(character)
 
-        target_column_letter = get_column_letter(target_land.column + 8)
-        target_cell = sht1.range(target_column_letter + str(target_land.row + 8))
+        # target_column_letter = get_column_letter(target_land.column + 8)
+        # target_cell = sht1.range(target_column_letter + str(target_land.row + 8))
 
         if colonize:
             target_land.owner = self.name
-            target_cell.color = self.color
+            # target_cell.color = self.color
             self.add_land(target_land)
 
-        self.updateExcel()
+        mapView.refresh()
 
     def moveRequest(self, world_map, move_input, turn, kingdoms):
         from config.game_constants import MOVEMENT_DIRECTIONS, VALID_MOVE_FORMATS
